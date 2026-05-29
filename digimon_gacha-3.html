@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>디지몬 가챠</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a12;
+    --surface: #12121e;
+    --surface2: #1a1a2e;
+    --border: rgba(255,255,255,0.08);
+    --accent: #7c6bff;
+    --accent2: #ff6b9d;
+    --gold: #ffd166;
+    --blue: #6bb8ff;
+    --purple: #c084fc;
+    --text: #f0eeff;
+    --muted: #8880aa;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    display: flex; flex-direction: column; align-items: center;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+  .bg-orbs {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(124,107,255,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(255,107,157,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 80%, rgba(107,184,255,0.05) 0%, transparent 50%);
+  }
+  .container {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 480px;
+    padding: 2rem 1.25rem calc(2rem + var(--safe-bottom));
+  }
+  header { text-align: center; margin-bottom: 1.5rem; }
+  .logo {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 2.2rem; letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--gold) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    line-height: 1.2; margin-bottom: 0.3rem;
+  }
+  .subtitle { font-size: 0.75rem; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; }
+
+  #taeilBanner {
+    background: linear-gradient(135deg, rgba(255,209,102,0.12), rgba(255,107,157,0.08));
+    border: 1px solid rgba(255,209,102,0.25);
+    border-radius: 12px; padding: 10px 14px; text-align: center;
+    font-size: 0.78rem; color: var(--gold); margin-bottom: 1.25rem; letter-spacing: 0.5px;
+  }
+
+  /* ── 소환 연출 오버레이 ── */
+  #portalOverlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 100;
+    background: #000;
+    align-items: center; justify-content: center;
+    flex-direction: column;
+    /* 카카오 인앱브라우저 터치 스크롤 막기 */
+    touch-action: none;
+    -webkit-overflow-scrolling: none;
+  }
+  #portalOverlay.active { display: flex; }
+
+  .portal-wrap {
+    position: relative;
+    width: 240px; height: 240px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ring {
+    position: absolute; border-radius: 50%;
+    border: 2px solid transparent;
+    animation-fill-mode: both;
+  }
+  .ring1 { width: 210px; height: 210px; border-color: rgba(124,107,255,0.6); animation: ringRotate 1.2s linear infinite, ringAppear 0.4s ease both; }
+  .ring2 { width: 170px; height: 170px; border-color: rgba(255,107,157,0.5); animation: ringRotateR 0.9s linear infinite, ringAppear 0.4s 0.1s ease both; }
+  .ring3 { width: 130px; height: 130px; border-color: rgba(255,209,102,0.4); animation: ringRotate 0.7s linear infinite, ringAppear 0.4s 0.2s ease both; }
+
+  @keyframes ringRotate  { from { transform: rotate(0deg); }   to { transform: rotate(360deg); } }
+  @keyframes ringRotateR { from { transform: rotate(0deg); }   to { transform: rotate(-360deg); } }
+  @keyframes ringAppear  { from { opacity: 0; transform: scale(0.3) rotate(0deg); } to { opacity: 1; } }
+
+  .portal-core {
+    position: relative; z-index: 2;
+    width: 96px; height: 96px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3.2rem;
+    animation: corePulse 0.8s ease-in-out infinite alternate;
+  }
+  .portal-core.n   { background: radial-gradient(circle, rgba(136,128,170,0.4), rgba(136,128,170,0.1)); box-shadow: 0 0 30px rgba(136,128,170,0.4); }
+  .portal-core.r   { background: radial-gradient(circle, rgba(192,132,252,0.4), rgba(192,132,252,0.1)); box-shadow: 0 0 40px rgba(192,132,252,0.6); }
+  .portal-core.sr  { background: radial-gradient(circle, rgba(107,184,255,0.4), rgba(107,184,255,0.1)); box-shadow: 0 0 50px rgba(107,184,255,0.8); }
+  .portal-core.ssr { background: radial-gradient(circle, rgba(255,209,102,0.5), rgba(255,107,157,0.2)); box-shadow: 0 0 60px rgba(255,209,102,1), 0 0 100px rgba(255,107,157,0.5); }
+  @keyframes corePulse { from { transform: scale(0.95); } to { transform: scale(1.08); } }
+
+  .silhouette { font-size: 3.2rem; line-height: 1; filter: brightness(0) invert(0.15); animation: silhouetteReveal 0.5s 0.5s ease forwards; }
+  @keyframes silhouetteReveal {
+    0%   { filter: brightness(0) invert(0.15); transform: scale(1.3); }
+    60%  { filter: brightness(2) saturate(3);  transform: scale(0.9); }
+    100% { filter: brightness(1) saturate(1);  transform: scale(1); }
+  }
+
+  .particles { position: absolute; inset: 0; pointer-events: none; }
+  .particle {
+    position: absolute; width: 4px; height: 4px; border-radius: 50%;
+    top: 50%; left: 50%;
+    animation: particleFly 1s ease-out both;
+  }
+  @keyframes particleFly {
+    0%   { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+  }
+
+  .evo-text {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 1rem; letter-spacing: 4px; color: var(--gold);
+    margin-top: 1.5rem;
+    animation: evoTextPulse 0.6s ease-in-out infinite alternate;
+    text-shadow: 0 0 20px rgba(255,209,102,0.6);
+  }
+  @keyframes evoTextPulse {
+    from { opacity: 0.6; letter-spacing: 4px; }
+    to   { opacity: 1;   letter-spacing: 6px; }
+  }
+
+  .flash { position: fixed; inset: 0; z-index: 200; pointer-events: none; opacity: 0; }
+  .flash.go { animation: flashAnim 0.4s ease-out forwards; }
+  @keyframes flashAnim { 0% { opacity: 0.8; } 100% { opacity: 0; } }
+
+  /* ── 결과창 ── */
+  .result-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; min-height: 240px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 1.75rem 1.25rem; text-align: center;
+    margin-bottom: 1rem; position: relative; overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .result-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(124,107,255,0.06), transparent 70%);
+    pointer-events: none;
+  }
+  .result-placeholder { color: var(--muted); font-size: 0.88rem; line-height: 1.8; }
+  .result-placeholder .hint { font-size: 2rem; margin-bottom: 0.5rem; display: block; }
+
+  .result-icon  { font-size: 4.5rem; line-height: 1; margin-bottom: 0.6rem; display: block; animation: pop 0.45s cubic-bezier(0.34,1.56,0.64,1) both; }
+  .result-name  { font-family: 'Black Han Sans', sans-serif; font-size: 1.5rem; letter-spacing: 1px; margin-bottom: 0.4rem; animation: fadeUp 0.4s 0.1s both; }
+  .result-grade { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 2px; padding: 4px 14px; border-radius: 99px; margin-bottom: 0.6rem; animation: fadeUp 0.4s 0.15s both; }
+  .result-desc  { font-size: 0.8rem; color: var(--muted); line-height: 1.7; animation: fadeUp 0.4s 0.2s both; }
+  .result-count { font-size: 0.7rem; color: rgba(136,128,170,0.6); margin-top: 0.6rem; animation: fadeUp 0.4s 0.25s both; }
+
+  .grade-SSR { background: rgba(255,209,102,0.15); color: var(--gold);   border: 1px solid rgba(255,209,102,0.3); }
+  .grade-SR  { background: rgba(107,184,255,0.15); color: var(--blue);   border: 1px solid rgba(107,184,255,0.3); }
+  .grade-R   { background: rgba(192,132,252,0.15); color: var(--purple); border: 1px solid rgba(192,132,252,0.3); }
+  .grade-N   { background: rgba(136,128,170,0.15); color: var(--muted);  border: 1px solid rgba(136,128,170,0.2); }
+
+  .card-SSR { border-color: rgba(255,209,102,0.25) !important; }
+  .card-SSR::before { background: radial-gradient(ellipse at 50% 0%, rgba(255,209,102,0.08), transparent 70%) !important; }
+  .card-special { border-color: rgba(255,209,102,0.5) !important; }
+
+  /* ── 버튼 (모바일 터치 최적화) ── */
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .btn {
+    padding: 15px 12px; border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    transition: all 0.15s; letter-spacing: 0.5px;
+    min-height: 52px; /* 모바일 터치 타깃 최소 크기 */
+    -webkit-appearance: none; appearance: none;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.96); background: var(--surface2); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; color: #fff; }
+  .btn.primary:active { opacity: 0.85; }
+  .btn:disabled { opacity: 0.3; pointer-events: none; }
+
+  /* ── 히스토리 ── */
+  .section-title { font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .history-list { display: flex; flex-direction: column; gap: 6px; }
+  .history-item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font-size: 0.82rem;
+    animation: fadeIn 0.3s both;
+  }
+  .history-icon { font-size: 1.3rem; }
+  .history-name { flex: 1; font-weight: 500; }
+  .history-badge { font-size: 0.68rem; font-weight: 700; letter-spacing: 1.5px; padding: 2px 9px; border-radius: 99px; }
+
+  .multi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; width: 100%; margin-top: 0.5rem; animation: fadeUp 0.4s 0.1s both; }
+  .mini-card  { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 1.2rem; position: relative; }
+  .mini-dot   { width: 6px; height: 6px; border-radius: 50%; position: absolute; top: 4px; right: 4px; }
+  .dot-SSR { background: var(--gold); }
+  .dot-SR  { background: var(--blue); }
+  .dot-R   { background: var(--purple); }
+  .dot-N   { background: var(--muted); }
+
+  @keyframes pop     { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.2); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes fadeUp  { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes fadeIn  { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
+</style>
+</head>
+<body>
+<div class="bg-orbs"></div>
+
+<div id="portalOverlay">
+  <div class="portal-wrap">
+    <div class="particles" id="particles"></div>
+    <div class="ring ring1"></div>
+    <div class="ring ring2"></div>
+    <div class="ring ring3"></div>
+    <div class="portal-core n" id="portalCore">
+      <span class="silhouette" id="portalIcon">🥚</span>
+    </div>
+  </div>
+  <div class="evo-text" id="evoText">디지털 진화 중...</div>
+</div>
+
+<div class="flash" id="flash"></div>
+
+<div class="container">
+  <header>
+    <div class="logo">디지몬 가챠</div>
+    <div class="subtitle">Digital Partner Summoning</div>
+  </header>
+
+  <div id="taeilBanner">👑 신태일은 전 서버 단 1회만 소환 가능합니다</div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-placeholder">
+      <span class="hint">✨</span>
+      버튼을 눌러 디지몬을 소환하세요
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn" id="btn1" onclick="pull(1)">1회 뽑기</button>
+    <button class="btn primary" id="btn10" onclick="pull(10)">10연차 뽑기</button>
+  </div>
+
+  <div id="historySection" style="display:none">
+    <p class="section-title">소환 기록</p>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<script>
+const DIGIMONS = [
+  { name:"신태일",        icon:"👑", grade:"SSR", desc:"전설 중의 전설. 전 서버 단 1명만 소환 가능. 뽑으면 오늘 운 다 씀.", chance:0.1, unique:true },
+  { name:"오메가몬",      icon:"⚔️", grade:"SSR", desc:"전설의 융합 디지몬. 워그레이몬과 메탈가루루몬의 결합체.", chance:2 },
+  { name:"임페리얼드라몬", icon:"🐲", grade:"SSR", desc:"드래곤 모드와 팔라딘 모드를 가진 강력한 전사.", chance:2 },
+  { name:"세라피몬",      icon:"😇", grade:"SSR", desc:"10개의 날개를 가진 천사형 디지몬.", chance:2 },
+  { name:"워그레이몬",    icon:"🦁", grade:"SR",  desc:"태그 디지몬의 상징. 불꽃의 파워를 지녔다.", chance:8 },
+  { name:"메탈가루루몬",  icon:"🐺", grade:"SR",  desc:"사이버 늑대. 최강의 기계 디지몬 중 하나.", chance:8 },
+  { name:"로제몬",        icon:"🌹", grade:"SR",  desc:"꽃의 여신. 아름다움과 강함을 겸비했다.", chance:8 },
+  { name:"가루다몬",      icon:"🦅", grade:"SR",  desc:"창공을 지배하는 신조형 디지몬.", chance:8 },
+  { name:"파닥몬",        icon:"🐤", grade:"R",   desc:"작지만 용감한 불꽃의 새 디지몬.", chance:18 },
+  { name:"가브몬",        icon:"🐉", grade:"R",   desc:"야마토의 파트너. 순수한 마음을 가졌다.", chance:18 },
+  { name:"피요몬",        icon:"🐦", grade:"R",   desc:"소라의 파트너. 바람을 가르는 소녀.", chance:18 },
+  { name:"아구몬",        icon:"🦎", grade:"N",   desc:"공룡형 디지몬의 기본. 태이치의 절친.", chance:4 },
+  { name:"핵커몬",        icon:"🐾", grade:"N",   desc:"친근한 소형 디지몬.", chance:2 },
+];
+
+const GRADE_COLOR = { SSR:'#ffd166', SR:'#6bb8ff', R:'#c084fc', N:'#8880aa' };
+const GRADE_CLASS = { SSR:'ssr', SR:'sr', R:'r', N:'n' };
+const EVO_STAGES  = ['🥚','🐣','🐥','✨'];
+
+const API_KEY  = '$2a$10$OPKxWzaYx/pKDnFNapRkLu9UleiqWqUBB7TfBcI2QfyuOkGrfbbcW';
+const BIN_NAME = 'digimon-gacha-taeil';
+let BIN_ID    = null;
+let taeilGone = false;
+let history   = [];
+const ORDER   = ['SSR','SR','R','N'];
+
+function setBannerGone() {
+  const b = document.getElementById('taeilBanner');
+  if (b) {
+    b.textContent = '👑 신태일은 이미 소환되었습니다. 영원히 단 한 명의 것.';
+    b.style.background = 'linear-gradient(135deg,rgba(255,209,102,0.05),rgba(136,128,170,0.05))';
+    b.style.color = 'var(--muted)';
+  }
+}
+
+async function loadState() {
+  document.getElementById('btn1').disabled  = true;
+  document.getElementById('btn10').disabled = true;
+  try {
+    const res  = await fetch('https://api.jsonbin.io/v3/b?collectionName='+BIN_NAME, { headers:{'X-Master-Key':API_KEY} });
+    const data = await res.json();
+    const bins = Array.isArray(data) ? data : [];
+    if (bins.length > 0) {
+      BIN_ID = bins[0].id;
+      const br = await fetch('https://api.jsonbin.io/v3/b/'+BIN_ID+'/latest', { headers:{'X-Master-Key':API_KEY} });
+      const bd = await br.json();
+      taeilGone = bd.record?.taeilGone === true;
+    } else {
+      const cr = await fetch('https://api.jsonbin.io/v3/b', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-Master-Key':API_KEY,'X-Bin-Name':BIN_NAME,'X-Bin-Private':'false'},
+        body: JSON.stringify({taeilGone:false})
+      });
+      const cd = await cr.json();
+      BIN_ID    = cd.metadata?.id;
+      taeilGone = false;
+    }
+  } catch(e) {
+    taeilGone = localStorage.getItem('taeilGone') === 'true';
+  }
+  if (taeilGone) setBannerGone();
+  document.getElementById('btn1').disabled  = false;
+  document.getElementById('btn10').disabled = false;
+}
+
+async function saveTaeilGone() {
+  try {
+    if (BIN_ID) await fetch('https://api.jsonbin.io/v3/b/'+BIN_ID, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json','X-Master-Key':API_KEY},
+      body: JSON.stringify({taeilGone:true})
+    });
+  } catch(e) {}
+  localStorage.setItem('taeilGone','true');
+}
+
+loadState();
+
+function buildPool() {
+  let pool = [];
+  DIGIMONS.forEach(d => {
+    if (d.unique && taeilGone) return;
+    const n = Math.round(d.chance * 100);
+    for (let i=0; i<n; i++) pool.push(d);
+  });
+  return pool;
+}
+
+function spawnParticles(color) {
+  const wrap = document.getElementById('particles');
+  wrap.innerHTML = '';
+  for (let i=0; i<20; i++) {
+    const p     = document.createElement('div');
+    p.className = 'particle';
+    const angle = (i/20)*360;
+    const dist  = 70 + Math.random()*50;
+    p.style.cssText = `background:${color};--tx:${Math.cos(angle*Math.PI/180)*dist}px;--ty:${Math.sin(angle*Math.PI/180)*dist}px;animation-delay:${Math.random()*0.3}s;animation-duration:${0.7+Math.random()*0.5}s`;
+    wrap.appendChild(p);
+  }
+}
+
+function playEvolution(digimon, callback) {
+  const overlay = document.getElementById('portalOverlay');
+  const core    = document.getElementById('portalCore');
+  const icon    = document.getElementById('portalIcon');
+  const evoText = document.getElementById('evoText');
+  const flash   = document.getElementById('flash');
+  const color   = GRADE_COLOR[digimon.grade];
+
+  overlay.classList.add('active');
+  core.className    = 'portal-core ' + GRADE_CLASS[digimon.grade];
+  icon.className    = 'silhouette';
+  icon.textContent  = EVO_STAGES[0];
+  evoText.textContent = '디지털 진화 중...';
+  evoText.style.color = 'var(--gold)';
+  evoText.style.fontSize = '';
+  spawnParticles(color);
+
+  overlay.style.background = digimon.grade === 'SSR'
+    ? 'radial-gradient(ellipse at center, #1a1000 0%, #000 60%)'
+    : 'radial-gradient(ellipse at center, #0d0d1a 0%, #000 60%)';
+
+  let stage = 0;
+  const iv = setInterval(() => {
+    stage++;
+    if (stage < EVO_STAGES.length) {
+      icon.textContent = EVO_STAGES[stage];
+      spawnParticles(color);
+      if (stage === EVO_STAGES.length - 1) evoText.textContent = '진화 완료!';
+    } else {
+      clearInterval(iv);
+    }
+  }, 420);
+
+  setTimeout(() => {
+    flash.style.background = color;
+    flash.classList.add('go');
+    setTimeout(() => flash.classList.remove('go'), 400);
+    icon.className   = '';
+    icon.style.cssText = 'font-size:4rem;line-height:1;filter:none;';
+    icon.textContent = digimon.icon;
+    evoText.textContent  = digimon.name;
+    evoText.style.fontSize = '1.4rem';
+    evoText.style.color    = color;
+  }, 1800);
+
+  setTimeout(() => {
+    overlay.classList.remove('active');
+    overlay.style.background = '';
+    icon.style.cssText = '';
+    callback();
+  }, 2900);
+}
+
+function pull(n) {
+  document.getElementById('btn1').disabled  = true;
+  document.getElementById('btn10').disabled = true;
+
+  const pool    = buildPool();
+  const results = Array.from({length:n}, () => pool[Math.floor(Math.random()*pool.length)]);
+  const best    = results.reduce((a,b) => ORDER.indexOf(a.grade) <= ORDER.indexOf(b.grade) ? a : b);
+  const isSpecial = best.name === '신태일';
+
+  playEvolution(best, () => {
+    if (isSpecial) { taeilGone = true; saveTaeilGone(); setBannerGone(); }
+
+    const card = document.getElementById('resultCard');
+    card.className = 'result-card'
+      + (best.grade==='SSR' ? ' card-SSR' : '')
+      + (isSpecial ? ' card-special' : '');
+
+    if (n === 1) {
+      card.innerHTML = `
+        <span class="result-icon">${best.icon}</span>
+        <div class="result-name">${best.name}</div>
+        <span class="result-grade grade-${best.grade}">${best.grade}${isSpecial?' ✦':''}</span>
+        <div class="result-desc">${best.desc}</div>
+      `;
+    } else {
+      const minis = results.map(r=>`
+        <div class="mini-card">
+          <span class="mini-dot dot-${r.grade}"></span>${r.icon}
+        </div>`).join('');
+      card.innerHTML = `
+        <span class="result-icon">${best.icon}</span>
+        <div class="result-name">${best.name}</div>
+        <span class="result-grade grade-${best.grade}">${best.grade}${isSpecial?' ✦':''}</span>
+        <div class="result-desc">${best.desc}</div>
+        <div class="result-count">10회 소환 중 최고 등급</div>
+        <div class="multi-grid">${minis}</div>
+      `;
+    }
+
+    results.forEach(r => history.unshift(r));
+    if (history.length > 20) history = history.slice(0,20);
+
+    const sec = document.getElementById('historySection');
+    sec.style.display = 'block';
+    document.getElementById('historyList').innerHTML = history.slice(0,8).map((r,i)=>`
+      <div class="history-item" style="animation-delay:${i*0.04}s">
+        <span class="history-icon">${r.icon}</span>
+        <span class="history-name">${r.name}</span>
+        <span class="history-badge grade-${r.grade}">${r.grade}</span>
+      </div>`).join('');
+
+    document.getElementById('btn1').disabled  = false;
+    document.getElementById('btn10').disabled = false;
+  });
+}
+</script>
+</body>
+</html>
